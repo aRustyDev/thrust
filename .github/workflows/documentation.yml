@@ -25,8 +25,8 @@ on:
 permissions: {}
 
 jobs:
-  # The book (docs/, mdBook). Runs when docs/, AGENTS.md (the book includes its testing rules) or .config/branding/ (its palette)
-  # changes (plan-ci.py). `mdbook build` exits 0 on a broken {{#include}} and on a mistyped book.toml key, and leaves out a page
+  # The book (docs/, mdBook). The planner schedules this check for book inputs, root Markdown, planning docs, and diagram artifacts.
+  # `mdbook build` exits 0 on a broken {{#include}} and on a mistyped book.toml key, and leaves out a page
   # SUMMARY.md does not list without a word, so scripts/check-book.sh fails on any ERROR line and on such a page; its self-test
   # breaks a copy of the book each of those ways, and the missing preprocessor a fourth, and each must be refused. mdBook and
   # mdbook-mermaid (which targets mdBook 0.5) come from install-action at exact versions, checked against its SHA-256 manifest.

@@ -12,8 +12,7 @@
 3. Every rule is reached first by its own sample path (no rule shadowed by an earlier one), and matches a file tracked here.
 4. Fail-open: an empty list, an unknown crate directory, a file of crates/ outside a crate, an unknown script, a target the
    planner does not know. A group's README.md, outside every crate, runs only the deps job (the layout guard reads it).
-5. The cases the plan and the gaps name (G-30: web/ alone runs the browser journeys; a deploy script runs no cell; docs run
-   nothing).
+5. The cases the plan and the gaps name (G-30: web/ alone runs the browser journeys; a deploy script runs no cell; documentation selects the book check).
 6. This repository: Cargo's real graph, every target of scripts/contract-all.sh known, the named crates real, and no script the
    planner keeps out of the cells is called by what runs a cell.
 7. The command line: its output, --full, and the inputs it refuses (exit 2).
@@ -195,9 +194,9 @@ SAMPLES = [
     ".agents/plans/contrail/research/0003-compat-plane-inventory.md", "tools/e2e-har/scrub.py", "e2e/journeys/m1.spec.ts",
     "web/apps/web/app.tsx", "scripts/e2e.sh", "scripts/oracle-v1.sh", "scripts/mutants.sh", "scripts/wasm-tests.sh", "scripts/stage2-contract.sh",
     "scripts/check-web-diff.sh", "scripts/check-book.sh", "scripts/test-preview-migration-worker.sh", "scripts/check-topology.sh", "scripts/smoke-deploy.sh", "scripts/flagship.py", "scripts/preview-config.py", "infra/edge/access.tf", "scripts/samply-wrapper.sh", "scripts/verify-all.sh",
-    "scripts/new-thing.sh", "docs/src/intro.md", "AGENTS.md", ".github/scripts/lint-workflow.sh", ".github/workflows/deploy.yml",
+    "scripts/new-thing.sh", "docs/src/intro.md", "AGENTS.md", "README.md", ".github/scripts/lint-workflow.sh", ".github/workflows/deploy.yml",
 ]
-NOTHING = ["README.md", "CHANGELOG.md", ".agents/plans/x.md", "docs-notes.md", "CLAUDE.md", "crates-AGENTS.md", "probes/send-shape/run.sh", "tools/spike-0006/x", ".github/CODEOWNERS"]
+NOTHING = [".agents/plans/x.py", "probes/send-shape/run.sh", "tools/spike-0006/x", ".github/CODEOWNERS"]
 check("one sample per rule", len(SAMPLES), len(pc.RULES))
 corpus = SAMPLES + NOTHING + ["crates/adapters/cloudflare/src/lib.rs", "crates/server/Cargo.toml", "crates/testing/suites/api/src/lib.rs"]
 for i in range(400):
@@ -235,7 +234,7 @@ check(".gitignore runs only deps (the layout guard reads its lines under crates/
       ({"deps"}, set()))
 check("a crate's own README.md is the crate", run_plan(["crates/core/usecases/README.md"], REAL_GRAPH),
       run_plan(["crates/core/usecases/src/lib.rs"], REAL_GRAPH))
-jobs, cells = run_plan(["README.md"], REAL_GRAPH, CELLS + ["worker-new main"])
+jobs, cells = run_plan([".github/CODEOWNERS"], REAL_GRAPH, CELLS + ["worker-new main"])
 check("a target the planner does not know runs even on a change that needs nothing", (jobs, cells), ({"contract"}, {"worker-new main"}))
 jobs, cells = run_plan(["crates/adapters/cloudflare/src/lib.rs"], REAL_GRAPH, CELLS + ["worker-new main"])
 check("a target the planner does not know runs with a crate change", "worker-new main" in cells, True)
@@ -271,7 +270,11 @@ check("another workflow runs ci-scripts and deps, and the YAML lint, no cell", r
 check("the book runs only the docs job", run_plan(["docs/src/intro.md"], REAL_GRAPH), ({"docs"}, set()))
 check("AGENTS.md, which the book includes, runs the docs job", run_plan(["AGENTS.md"], REAL_GRAPH), ({"docs"}, set()))
 check("the book's palette runs the docs job", run_plan([".config/branding/colors.css"], REAL_GRAPH), ({"docs"}, set()))
-check("README.md and the plans run nothing", run_plan(["README.md", ".agents/plans/x.md"], REAL_GRAPH), (set(), set()))
+for path in ("README.md", "CHANGELOG.md", ".agents/plans/contrail/microservice-design/README.md",
+             ".agents/plans/contrail/diagrams/seams.mmd", "diagrams/seams.svg"):
+    check(f"{path} runs the docs job without a contract cell", run_plan([path], REAL_GRAPH), ({"docs"}, set()))
+check("the compatibility inventory runs the docs job and the acceptance-list guard",
+      run_plan([".agents/plans/contrail/research/0003-compat-plane-inventory.md"], REAL_GRAPH), ({"docs", "deps"}, set()))
 check("the oracle's files run its cells and the tests that read them, and a JSON one the JSON lint",
       run_plan(["tools/oracle-v1/schema/openapi.v1.json"], REAL_GRAPH),
       ({"hermetic", "deps", "contract", "json"}, {"native-memory oracle", "native-pg oracle", "worker-cf oracle"}))
@@ -445,7 +448,7 @@ check("cli: cells", json.loads(out.get("cells", "null")), ["worker-cf e2e", "wor
 check("cli: matrix", json.loads(out.get("matrix", "null")),
       {"include": [{"target": "worker-cf", "pass": "e2e"}, {"target": "worker-cf", "pass": "e2e-mail"}]})
 rc, out, err = cli(changed="README.md\n")
-check("cli: README.md: no job, an empty matrix", (rc, out.get("jobs"), out.get("matrix"), out.get("cells")), (0, "[]", '{"include":[]}', "[]"))
+check("cli: README.md: the docs job and an empty matrix", (rc, json.loads(out["jobs"]), out.get("matrix"), out.get("cells")), (0, ["docs"], '{"include":[]}', "[]"))
 rc, out, err = cli(changed="")
 check("cli: an empty change list runs everything", (rc, set(json.loads(out.get("jobs", "[]"))), len(json.loads(out.get("cells", "[]")))),
       (0, ALL_JOBS, len(CELLS)))
@@ -584,8 +587,10 @@ check("cli: a deploy script plans the job ci-scripts of the workflow test, and t
 rc, out, _ = cli(changed=".github/deploy/ca.pem\n")
 check("cli: the deploy's CA root plans the workflow test with hermetic and ci-scripts, in the workflow's order",
       json.loads(out.get("plans", "null")), {"test": ["ci-scripts", "hermetic"]})
-rc, out, _ = cli(changed="README.md\n")
-check("cli: README.md: nothing to expect of ci.yml", (out.get("top"), out.get("workflows"), out.get("plans")), ("[]", "[]", "{}"))
+rc, out, _ = cli(changed=".agents/plans/contrail/microservice-design/README.md\n")
+check("cli: a planning doc alone calls the documentation workflow",
+      (json.loads(out["top"]), json.loads(out["workflows"]), json.loads(out["plans"])),
+      (["documentation"], ["documentation"], {"documentation": ["docs"]}))
 rc, out, _ = cli("--full", "a probe")
 check("cli: --full: top is every job still in ci.yml, then every called workflow",
       json.loads(out.get("top", "null")), independent_slices(set(JOBS_LIST), EXPECTED_WORKFLOWS, JOBS_LIST)[0])
@@ -654,7 +659,7 @@ with tempfile.TemporaryDirectory() as d:
     rc, out, _ = cli(changed="docs/src/intro.md\n", script=moved)
     check("cli, two workflows: the book alone: only the docs workflow", (json.loads(out.get("top", "null")), json.loads(out.get("workflows", "null")),
           json.loads(out.get("plans", "null"))), (["wf-docs"], ["wf-docs"], {"wf-docs": ["docs"]}))
-    rc, out, _ = cli(changed="README.md\n", script=moved)
+    rc, out, _ = cli(changed=".github/CODEOWNERS\n", script=moved)
     check("cli, two workflows: a change that needs nothing calls nothing", (out.get("top"), out.get("workflows"), out.get("plans")), ("[]", "[]", "{}"))
     bad_map = os.path.join(d, "plan-ci-bad-map.py")
     with open(bad_map, "w", encoding="utf-8") as f:

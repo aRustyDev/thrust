@@ -22,7 +22,7 @@ A job is a job of ci.yml itself or of one called workflow (WORKFLOWS, which each
 every planned job, wherever it lives; `top` names a moved job's workflow instead (a change to docs/ plans the job `docs`, and
 `top` the workflow `documentation`, with `plans` = {"documentation": ["docs"]}).
 
-How a path decides (RULES, first match wins; a path that matches no rule needs nothing, as README.md and .agents/ do):
+How a path decides (RULES, first match wins; a path that matches no rule needs nothing, as .github/CODEOWNERS does):
   * a crate's own files (the files under a member's directory, at any depth under crates/: the longest member directory that
     holds the path) change that crate. The crates that depend on it, through any kind of dependency (normal, dev, build), are
     affected too, read from `cargo metadata`, so the graph is Cargo's and not a second list. A group's README.md under
@@ -108,7 +108,7 @@ RULES = [
      "the v1 oracle: its cells, the OpenAPI diff, and the tests that read its schema and corpus"),
     (r"^tools/compat-record/", {"jobs": ["deps"], "passes": ["e2e", "e2e-mail"]}, "the compat recorder (the acceptance-list guard, scripts/e2e.sh)"),
     (r"^tools/compat-inventory/out-pinned/endpoint-inventory\.csv$", {"jobs": ["deps"]}, "the pinned route inventory (acceptance-list guard)"),
-    (r"^\.agents/plans/contrail/research/0003-compat-plane-inventory\.md$", {"jobs": ["deps"]}, "the acceptance list's source table"),
+    (r"^\.agents/plans/contrail/research/0003-compat-plane-inventory\.md$", {"jobs": ["deps", "docs"]}, "a planning doc and the acceptance list's source table"),
     (r"^tools/(e2e-har|e2e-plane)/", {"passes": ["e2e", "e2e-mail"]}, "a tool of the browser journeys"),
     (r"^e2e/", {"passes": ["e2e", "e2e-mail"]}, "the browser journeys (both suites: journeys/ and journeys-mail/ share e2e/support/)"),
     (r"^web/", {"jobs": ["web"], "passes": ["e2e", "e2e-mail"]}, "the stock app: its build, and the journeys that drive it"),
@@ -139,6 +139,8 @@ RULES = [
     (r"^scripts/", FULL, "a script this planner does not know"),
     (r"^docs/", {"jobs": ["docs"]}, "the book"),
     (r"^AGENTS\.md$", {"jobs": ["docs"]}, "AGENTS.md (the book includes its testing rules)"),
+    (r"^(?:[^/]+\.(?:md|mdx|markdown)|(?:\.agents/plans|diagrams)/.+\.(?:md|mdx|markdown|mmd|mermaid|dot|html|svg|png|jpe?g|webp|json))$",
+     {"jobs": ["docs"]}, "root Markdown, planning documents, or diagram artifacts"),
     (r"^\.github/scripts/(lint-workflow\.sh|lint-all-workflows\.sh|check-release-plz\.py)$", {"jobs": ["ci-scripts", "deps"]},
      "a guard the deps job runs"),
     (r"^\.github/(scripts|workflows|actions)/", {"jobs": ["ci-scripts", "deps"]},
