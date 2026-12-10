@@ -27,7 +27,7 @@ Issue #57's existing legacy path uses Access, dedicated Hyperdrive and restricte
 
 ## Decision Outcome
 
-**Decision pending — [Q-0095](../../QUESTIONS.md).** Option 2 is an unapproved working hypothesis, not an accepted infrastructure change. Product decision maker, operator, controller and independent verifier owners are unassigned. No stage review is owner approval. Isolation may only activate after all gates below; otherwise retain the independently usable basic/native and qualified legacy paths.
+**Decision pending — [Q-0095](../../QUESTIONS.md).** Option 2 is an unapproved working hypothesis, not an accepted infrastructure change. Product decision maker, operator, controller and independent verifier owners are unassigned. No stage review is owner approval. Controlled first publication requires the authority, trust, TLS, infrastructure, migration, independent readiness and fresh head/lease gates in steps 1–4. Lifecycle/close evidence in step 5 is required before broad adoption and legacy retirement. Otherwise retain the independently usable basic/native and qualified legacy paths.
 
 ### Consequences
 
@@ -37,13 +37,13 @@ Issue #57's existing legacy path uses Access, dedicated Hyperdrive and restricte
 
 ### Confirmation
 
-Before any isolated activation, require the following task receipts, each identifying revision, exact resource IDs, environment, grants, controls and independent observer:
+Before controlled first publication, require receipts 1–4 below, each identifying revision, exact resource IDs, environment, grants, controls and independent observer. Receipt 5 follows the controlled first publication and gates broad adoption and legacy retirement:
 
 1. `PREVIEW-TRUST`: trusted source workflow produces bounded bytes for the exact PR head. Independent read-only verifier checks source/run, digest, current head and lease. CI has no Kubernetes authority; parser validation proves shape only.
 2. `PREVIEW-TLS` and `PREVIEW-RECEIPT`: a separately authorized namespace-scoped controller provisions a unique CNPG cluster/PVC/role/service, VPC and Hyperdrive from the selected base and returns a receipt binding actual IDs, version and lease. Deny neighbor and production access. Require a documented self-service private-CA `verify_full` path for the exact private hostname with expected-peer success and wrong-host/wrong-CA refusals; earlier `verify_ca` evidence does not prove hostname. Hold this capability if unavailable.
 3. `MIG-M-APPLY`: trusted automation invokes default-closed per-PR W-MIG only on the verified target. W-PROV has no established direct invocation. Executor checks bounded request, configuration and bound user/database; 204 can mean applied, current or baseline. Inspect ledger and schema after ambiguous outcomes before retry.
 4. `PREVIEW-READY`: independent verifier checks origin, schema, grants, effective resource binding IDs and triggers, including R2 and Queue; isolated Preview has no cron or Queue consumers. Publisher rechecks head/lease before Flagship cutover. A binding name alone is not resource identity.
-5. `PROV-R-LIFECYCLE`, `MIG-R-RECONCILE`, `RET-PREVIEW`: exercise real PR open → authorized apply → readiness → publish → replace → close → absent, including missed-close/interrupted Actions and retained prior candidate. Withdraw target, stop traffic, drain or explicitly retire events, revoke credentials, detach and remove dedicated resources. Independently read provider and SQL inventory. Remove Queue only when unbound; recheck a detached nonempty R2 bucket after its one-day lifecycle expiry. Preserve referenced sealed bases, logs and backups under their own policies. API absence proves logical readback only, not physical disposal.
+5. **Before broad adoption and legacy retirement:** `PROV-R-LIFECYCLE`, `MIG-R-RECONCILE`, `RET-PREVIEW`: exercise real PR open → authorized apply → readiness → publish → replace → close → absent, including missed-close/interrupted Actions and retained prior candidate. Withdraw target, stop traffic, drain or explicitly retire events, revoke credentials, detach and remove dedicated resources. Independently read provider and SQL inventory. Remove Queue only when unbound; recheck a detached nonempty R2 bucket after its one-day lifecycle expiry. Preserve referenced sealed bases, logs and backups under their own policies. API absence proves logical readback only, not physical disposal.
 
 All Wasm components are Rust. No Support workflow is assumed; account access, scope, quotas, TLS, backup and disposal that cannot be qualified hold only the dependent path. [Task graph](../../microservice-design/tasks/graph.md), [permissions](../../microservice-design/permissions.md), [lifecycle](../../microservice-design/lifecycle.md).
 
