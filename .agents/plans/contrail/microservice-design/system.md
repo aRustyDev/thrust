@@ -9,6 +9,7 @@ flowchart LR
   Browser[Stock React browser] --> Edge[Edge routing Worker]
   Edge --> App[Application Worker: auth, API, commands, reads, assets, relay, activity, scheduler]
   Public[Spaces separate hostname: target] --> App
+  App -. P1 room when qualified .-> Collab[Separate collaboration Worker and Yrs Durable Object: accepted target]
   App --> HD[Hyperdrive / private connectivity]
   HD --> PG[(Postgres: authoritative scoped records and outbox)]
   App --> R2[(R2 asset bytes)]
@@ -44,7 +45,7 @@ flowchart TB
   P --> D2[(Isolated preview data, proposed)]
 ```
 
-The native server uses memory blob storage and an in-process queue even in Postgres mode; its sweeper defaults off. Both are lost on process restart. Durable local blobs and durable delivery are target capabilities, not the current native configuration; restart fault tests and reconciliation are required. The native server uses an in-process scheduler. See [server composition](../../../../crates/server/src/main.rs). It does not inherit Cloudflare Access or edge guarantees; its own ingress and operator authentication must be configured. See [self-hosted ADR](../adrs/infra/0091-self-hosted-twin.md). Spaces is the separate-hostname target in [ADR-0022](../adrs/ux/0022-public-spaces.md), served by the same application Worker with the SPA/Rust head and same-origin API; publication, unpublication, purge and anonymous denial need qualification. Collaboration and external delivery are candidates.
+The native server uses memory blob storage and an in-process queue even in Postgres mode; its sweeper defaults off. Both are lost on process restart. Durable local blobs and durable delivery are target capabilities, not the current native configuration; restart fault tests and reconciliation are required. The native server uses an in-process scheduler. See [server composition](../../../../crates/server/src/main.rs). It does not inherit Cloudflare Access or edge guarantees; its own ingress and operator authentication must be configured. See [self-hosted ADR](../adrs/infra/0091-self-hosted-twin.md). Spaces is the separate-hostname target in [ADR-0022](../adrs/ux/0022-public-spaces.md), served by the same application Worker with the SPA/Rust head and same-origin API; publication, unpublication, purge and anonymous denial need qualification. ADR-0090 accepts a separate collaboration Worker hosting the Yrs room Durable Object when the P1 room lands; implementation, authorization, native counterpart, reconnect and restore remain gated. External delivery remains a candidate.
 
 ## Browser create/list and event replay
 
