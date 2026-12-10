@@ -1,6 +1,6 @@
 # System projection and first usable slice
 
-[Overview](README.md) · [operation ownership](inventory.md)
+[Overview](README.md) · [operation ownership](inventory.md) · [dispositions](dispositions.md)
 
 ## Deployment and containment
 
@@ -8,6 +8,7 @@
 flowchart LR
   Browser[Stock React browser] --> Edge[Edge routing Worker]
   Edge --> App[Application Worker: auth, API, commands, reads, assets, relay, activity, scheduler]
+  Public[Spaces separate hostname: target] --> App
   App --> HD[Hyperdrive / private connectivity]
   HD --> PG[(Postgres: authoritative scoped records and outbox)]
   App --> R2[(R2 asset bytes)]
@@ -43,7 +44,7 @@ flowchart TB
   P --> D2[(Isolated preview data, proposed)]
 ```
 
-The native projection substitutes the native server and Postgres adapter, local-disk blob storage, outbox-backed queue and in-process scheduler for the Worker, R2 and Queue bindings. It does not inherit Cloudflare Access or edge guarantees; its own ingress and operator authentication must be configured. See [self-hosted ADR](../adrs/infra/0091-self-hosted-twin.md). The public projection, collaboration and external delivery are candidates, not boxes shown as deployed.
+The native server uses memory blob storage and an in-process queue even in Postgres mode; its sweeper defaults off. Both are lost on process restart. Durable local blobs and durable delivery are target capabilities, not the current native configuration; restart fault tests and reconciliation are required. The native server uses an in-process scheduler. See [server composition](../../../../crates/server/src/main.rs). It does not inherit Cloudflare Access or edge guarantees; its own ingress and operator authentication must be configured. See [self-hosted ADR](../adrs/infra/0091-self-hosted-twin.md). Spaces is the separate-hostname target in [ADR-0022](../adrs/ux/0022-public-spaces.md), served by the same application Worker with the SPA/Rust head and same-origin API; publication, unpublication, purge and anonymous denial need qualification. Collaboration and external delivery are candidates.
 
 ## Browser create/list and event replay
 
@@ -71,7 +72,7 @@ sequenceDiagram
   Activity->>DB: Deduplicate and record history
 ```
 
-This is the minimum useful M1 loop specified in [traceability](../TRACEABILITY.md), with eventual history added as an explicit operational consequence, not a claim that the cited browser journey tests history. Source is [work-item use case](../../../../crates/core/usecases/src/issues.rs) and [outbox ADR](../adrs/data/contracts/0046-event-outbox-contract.md). The sort maximum is read before the transaction: the sequence transaction alone does not prove R-F2 sort-order concurrency. Validate the existing R-F2 workload and controls. Wrong-tenant reads and writes must fail; rollback must leave neither item nor outbox event; replay after lost relay response and duplicate queue delivery must make one logical history entry; consumer recovery must drain or expose dead letters. A lost browser POST response is a separate command-idempotency question and is not solved by event deduplication. Browser and native evidence must each identify target, revision and suite; #45/46 and #58 cover different interfaces.
+This is the minimum useful M1 loop specified in [traceability](../TRACEABILITY.md), with eventual history added as an explicit operational consequence, not a claim that the cited browser journey tests history. Source is [work-item use case](../../../../crates/core/usecases/src/issues.rs) and [outbox ADR](../adrs/data/contracts/0046-event-outbox-contract.md). The sort maximum is read before the transaction: the sequence transaction alone does not prove R-F2 sort-order concurrency. Validate the existing R-F2 workload and controls. Wrong-tenant reads and writes must fail; rollback must leave neither item nor outbox event; replay after lost relay response and duplicate queue delivery must make one logical history entry; consumer recovery must drain or expose dead letters. In native mode a crash after dispatch marking and before consumption can strand activity; the sweeper only recovers unstamped rows. Durable native delivery and repair must be qualified with restart fault injection. A lost browser POST response is a separate command-idempotency question and is not solved by event deduplication. Browser and native evidence must each identify target, revision and suite; #45/46 and #58 cover different interfaces.
 
 ## Preview lifecycle
 
@@ -85,19 +86,21 @@ sequenceDiagram
   Operator->>Control: Request preview for PR and revision
   Control->>Auth: Check authority, lease and approved artifact
   Auth-->>Control: Grant or deny
-  Control->>Resources: Reconcile provisioned dependencies
+  Control->>Resources: Create candidate from sealed base
+  Control->>Resources: Verify private connectivity and receipt
   Control->>Exec: Authorized migration (activation gated)
   Exec->>Resources: Apply migration to scoped preview
+  Control->>Resources: Cut over only after validation
   Operator->>Control: Retire / reconcile expired preview
   Control->>Resources: Remove in dependency order
   Operator->>Resources: Independently read back deletion
 ```
 
-The sequence is a target lifecycle, not evidence that isolated resources exist or that retirement is complete. Leases, artifact identity, stale PR heads, retries, failed migrations and cleanup ownership are gates in [preview plan](../preview-57.md).
+The sequence is a target lifecycle, not evidence that isolated resources exist or that retirement is complete. Exact PR head, artifact, lease, sealed base, new cluster, connectivity receipt and binding IDs precede cutover; retain the last usable candidate on failure. Retirement must independently read back Preview, Flagship, VPC, Hyperdrive, database, bucket, Queue and credentials. Retries, failed migrations and cleanup ownership are gates in [preview plan](../preview-57.md).
 
 ## Fresh-environment bootstrap and open gates
 
-Start with native/local Postgres and the stock browser. An operator establishes their identity and isolated state backend, chooses environment and credentials, provisions a disposable database and blob directory, applies migrations, starts the server, then exercises the browser create/list loop and a deep database check. Before work inventory existing resources; during work record created resources and failure checkpoints; after work stop processes, revoke disposable credentials, destroy the test database and files, and independently verify their absence. The actual commands and prerequisites must be qualified from the repository for the selected revision; this is not an executed run.
+Start with native/local Postgres and the stock browser. An operator establishes their identity and isolated state backend, chooses environment and credentials, provisions a disposable database and identifies the current volatile blob and queue limitations, applies migrations, starts the server, then exercises the browser create/list loop and a deep database check. Before work inventory existing resources; during work record created resources and failure checkpoints; after work stop processes, revoke disposable credentials, destroy the test database and temporary files, and independently verify their absence. The actual commands and prerequisites must be qualified from the repository for the selected revision; this is not an executed run.
 
 For Cloudflare, use operator-controlled OpenTofu/Terraform and documented self-service steps where provider coverage exists, then Wrangler to bind and deploy the qualified application. Establish account/tier, zone and operator identity, state backend, narrowly scoped control-plane credentials, secrets and rotation ownership; provision database and private connectivity, Hyperdrive, R2, Queue and Worker bindings in dependency order; migrate, deploy, deep-check the database and run the browser loop. Capture evidence for permissions, account limits and deletion. Roll back the deployment and migrations only using a tested data-safe procedure; retire in reverse dependency order and read back each provider resource, database and credential independently. Local cleanup alone is not proof of provider-side disposal.
 
