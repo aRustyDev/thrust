@@ -88,3 +88,7 @@ Outcome rewritten to state the accepted decision; secret values stay out of Open
 
 CF docs: Workers infrastructure-as-code, Terraform provider (worker/version/deployment/workflow resources).
 Related: [[ADR-0090]], [[ADR-0092]], [[ADR-0110]].
+
+## Design qualification note — 2026-12-10
+
+Q-0093.1 remains answered for its original infrastructure-root scope. Q-0093.3 is open for the historical shared R2 state key and distinct Thrust/infrastructure roots recorded in ADR-0111. `INF-STATE` requires both-root and remote-ID inventory, named authority, fresh environment keys, separate Edge state, scoped credentials, out-of-state secrets and a safe plan; inspect remote objects and replan on VPC created_at drift. State owner unassigned. This note records an open qualification and does not change this ADR’s approval status.

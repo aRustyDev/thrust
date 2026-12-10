@@ -96,3 +96,7 @@ The three services of the Compose file are the native binary, Postgres, and MinI
 ## More Information
 
 `deployments/` and `docker-compose.yml` in the Plane tree **[S]**. Related: [[ADR-0002]], [[ADR-0060]], [[ADR-0070]], [[ADR-0071]], [[ADR-0090]], [[ADR-0100]].
+
+## Design qualification note — 2026-12-10
+
+Current native Postgres mode uses in-process delivery and memory blobs, with sweep off by default. Process loss after dispatch marking can strand an event. Q-0091.2 is open: compare durable receipt/reconciliation with durable delivery/storage adapters and revisit the second-process trigger. `APP-M-NATIVE` needs boundary crash/restart, replay, independent visibility and blob recovery; `APP-RETENTION-NATIVE` independently qualifies timer and throughput. Owner unassigned. This note records an open qualification and does not change this ADR’s approval status.

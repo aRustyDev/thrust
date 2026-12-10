@@ -102,3 +102,7 @@ This supersedes only "served by a separate cached Worker" in the Decision Outcom
 ## More Information
 
 Related: [[ADR-0050]], [[ADR-0141]]. Paths: `apps/space`, `apps/api/plane/space`.
+
+## Design qualification note — 2026-12-10
+
+Spaces is the separate hostname on the same W-APP, with explicit publication; `APP-SPACES` must prove anonymous denial after unpublish and cache purge. DB authorization is authoritative, KV at most a bounded hint. Link-public uploaded ProjectCover is a separate access path, and downloaded copies cannot be recalled. Publication owner unassigned. This note records an open qualification and does not change this ADR’s approval status.

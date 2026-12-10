@@ -190,3 +190,7 @@ configuration. The reopen triggers stand.
 
 CF docs: service bindings, custom domains, gradual deployments (version affinity/overrides), DO migrations/`exports`.
 Related: [[ADR-0002]], [[ADR-0011]], [[ADR-0060]], [[ADR-0091]], [[ADR-0110]].
+
+## Design qualification note — 2026-12-10
+
+The accepted #43 single application Worker through M2 embeds relay, activity, maintenance, jobs and Spaces; Edge and preview control are separate. The accepted conditional P1 collaboration Worker remains gated on #54. The 20 MiB bundle and unavoidable API/DO lifecycle co-release reopen topology; no measured JS-host, K2, D1 or outbound split follows. See [task graph](../../microservice-design/tasks/graph.md) and [runtime analysis](../../microservice-design/runtime-analysis.md); architecture owner unassigned. This note records an open qualification and does not change this ADR’s approval status.

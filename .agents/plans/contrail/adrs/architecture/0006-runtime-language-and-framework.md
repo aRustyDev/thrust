@@ -168,3 +168,7 @@ Per FR-05 (same review and §5 table), four earlier statements in this ADR are s
 ## More Information
 
 Related: [[ADR-0002]], [[ADR-0007]], [[ADR-0030]] (superseded by [[ADR-0034]]), [[ADR-0044]].
+
+## Design qualification note — 2026-12-10
+
+ADR-0006 and #43 retain Rust/Wasm application through M2; generated worker-build JavaScript is baseline glue, not a new exception. All Wasm remains Rust. Explicit JS-host comparisons in [runtime analysis](../../microservice-design/runtime-analysis.md) are unmeasured alternatives, not deployment approval. Topology owner unassigned; `APP-T-HOST` and stage-specific measurements must qualify a change. This note records an open qualification and does not change this ADR’s approval status.

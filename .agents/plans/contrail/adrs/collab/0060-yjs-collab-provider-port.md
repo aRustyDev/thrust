@@ -143,3 +143,7 @@ This supersedes the Decision's Hocuspocus + Redis adapter (Option 1's second ada
 * Plane: `apps/live/src/hocuspocus.ts`, `extensions/database.ts`, `controllers` (collaboration, document, health, PDF export).
 * CF: Durable Objects WebSocket Hibernation <https://developers.cloudflare.com/durable-objects/best-practices/websockets/>.
 * Related: [[ADR-0002]], [[ADR-0051]], [[ADR-0061]], [[ADR-0121]].
+
+## Design qualification note — 2026-12-10
+
+The later round-29 decision retains shared Yrs room logic on native axum rather than Hocuspocus/Redis; client framing is a separate choice. `COL-R-ROOM` requires scoped upgrade tickets, established-socket revocation, durable acknowledgement, snapshot/replay/restore, unchanged P0 pages and 50-editor p95 below 250 ms. Q-0061 and ADR-0061 remain proposed for persistence; collaboration owner unassigned. This note records an open qualification and does not change this ADR’s approval status.
