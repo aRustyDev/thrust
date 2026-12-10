@@ -29,7 +29,7 @@ sequenceDiagram
  participant F as Flagship
  participant A as W-APP production
  participant P as Validated Preview
- B->>E: Opt in with Access audience
+ B->>E: Opt in with Access audience and target query
  E->>E: Validate Access and sign expiring pin
  B->>E: Request with pin
  E->>F: Evaluate allowed target
@@ -122,13 +122,12 @@ stateDiagram-v2
  Sent --> Pending: ambiguous send and replay
  Dispatched --> Projected: dedup transaction committed
  Dispatched --> DeadLetter: poison handled
- Dispatched --> Retained: delivery complete
- Projected --> Retained
- Retained --> Purged: dispatched retention elapsed
+ Dispatched --> Purged: creation age exceeds cutoff
+ Projected --> Purged: dispatched and creation age exceeds cutoff
  DeadLetter --> Dispatched: authorized replay
 ```
 
-These states describe desired observable recovery, not a single implemented event-state schema. In native mode crash after dispatch marking and before in-process consumption can strand activity; pending-only sweep is insufficient. Retention does not purge undispatched rows. Queue ordering is not guaranteed; event deduplication does not solve browser command idempotency.
+These states describe desired observable recovery, not a single implemented event-state schema. In native mode crash after dispatch marking and before in-process consumption can strand activity; pending-only sweep is insufficient. Retention independently purges rows with a dispatched marker when their creation age exceeds the configured window, even if projection has not completed; it does not purge undispatched rows. Queue ordering is not guaranteed; event deduplication does not solve browser command idempotency.
 
 ## Public Spaces publication
 
@@ -228,3 +227,147 @@ stateDiagram-v2
 ```
 
 Ticket, persistence, acknowledgement, revocation and native parity contracts remain open; the diagram is a target and must not be read as a deployed implementation.
+
+## Decision flowcharts
+
+These flowcharts add decision paths to the sequences and state models above; dashed or open outcomes remain targets requiring qualification.
+
+### Edge routing
+
+```mermaid
+flowchart TD
+ A[Request] --> B{Opt-in request?}
+ B -->|Yes| C{Access valid and target supplied?}
+ C -->|No| D[Deny or return 400]
+ C -->|Yes| E{Flagship allows valid Preview URL?}
+ E -->|No| F[Deny opt-in]
+ E -->|Yes| G[Issue signed pin]
+ B -->|No| H{Valid pin and allowed target?}
+ H -->|No| I[Scrub and use THRUST production]
+ H -->|Yes| J[Scrub then add Preview credential]
+ J --> K[Forward and return selected upstream result]
+```
+
+### Browser command and read
+
+```mermaid
+flowchart TD
+ A[Receive browser command] --> B{Authenticated and scoped?}
+ B -->|No| C[Deny]
+ B -->|Yes| D[Read max sort order]
+ D --> E[Transaction: sequence, item, attributes, outbox]
+ E --> F{Commit succeeds?}
+ F -->|No| G[Rollback and report error]
+ F -->|Yes| H[Return committed result]
+ H --> I[Scoped list sees committed item]
+ G --> J[Ambiguous client retry needs command idempotency decision]
+```
+
+### Asset lifecycle
+
+```mermaid
+flowchart TD
+ A[Asset request] --> B{Authorized scope?}
+ B -->|No| C[Deny]
+ B -->|Yes| D[Create metadata intent]
+ D --> E{Store bytes succeeds?}
+ E -->|No| F[Retry or clean intent]
+ E -->|Yes| G{Finalize metadata succeeds?}
+ G -->|No| H[Reconcile orphan bytes]
+ G -->|Yes| I[Serve scoped asset]
+ I --> J[Delete metadata and bytes]
+ J --> K{Both absent?}
+ K -->|No| L[Retry reconciliation]
+ K -->|Yes| M[Record verified deletion]
+```
+
+### Outbox delivery and independent retention
+
+```mermaid
+flowchart TD
+ A[Committed outbox] --> B{Dispatched?}
+ B -->|No| C[Relay sends or retries]
+ C --> D[Mark dispatched after send]
+ B -->|Yes| E[Consumer receives or redelivers]
+ D --> E
+ E --> F{Valid event?}
+ F -->|Yes| G[Commit dedup projection before ack]
+ F -->|No| H[Send to DLQ before settlement]
+ D --> I{Created before retention cutoff?}
+ I -->|Yes| J[Purge dispatched row regardless of projection]
+ I -->|No| K[Retain until cutoff]
+```
+
+Native crash between dispatch mark and consumption can strand activity; purge may later remove the dispatched source row. Neither this path nor dedup makes a browser retry safe.
+
+### Publication and revocation
+
+```mermaid
+flowchart TD
+ A[Publication request] --> B{Owner authorized?}
+ B -->|No| C[Deny]
+ B -->|Yes| D[Commit published state]
+ D --> E[Anonymous read]
+ E --> F{Still published in authority?}
+ F -->|Yes| G[Return published data only]
+ F -->|No| H[Deny]
+ D --> I[Unpublish and invalidate hints]
+ I --> F
+```
+
+### Preview provisioning and migration
+
+```mermaid
+flowchart TD
+ A[Preview request] --> B{Access and PR identity valid?}
+ B -->|No| C[Deny]
+ B -->|Yes| D[Provision candidate from sealed base]
+ D --> E{Lease and connectivity receipt valid?}
+ E -->|No| F[Keep last usable preview and reconcile]
+ E -->|Yes| G{Trusted provenance and current head verified?}
+ G -->|No| F
+ G -->|Yes| H[Trusted caller invokes executor]
+ H --> I{Migration and readiness verified?}
+ I -->|No| F
+ I -->|Yes| J[Cut over]
+ J --> K[Retire old resources and read back deletion]
+```
+
+### Long jobs
+
+```mermaid
+flowchart TD
+ A[Authorized job submission] --> B[Persist scoped job and enqueue ID]
+ B --> C{Claim lease available?}
+ C -->|No| D[Wait or retry]
+ C -->|Yes| E[Run idempotent step]
+ E --> F{Step outcome?}
+ F -->|Success| G[Persist checkpoint]
+ G --> H{More steps?}
+ H -->|Yes| E
+ H -->|No| I[Complete and expose result]
+ F -->|Transient failure| J[Retry under policy]
+ F -->|Permanent failure| K[Record error]
+ D --> L[Reclaim expired lease and resume checkpoint]
+ J --> L
+ I --> M[Expire and verify result cleanup]
+```
+
+### Collaboration
+
+```mermaid
+flowchart TD
+ A[Request document room] --> B{Application permission valid?}
+ B -->|No| C[Deny]
+ B -->|Yes| D[Issue qualified short-lived ticket]
+ D --> E{Upgrade scope and ticket valid?}
+ E -->|No| C
+ E -->|Yes| F[Sync Yrs room]
+ F --> G{Persist update succeeds?}
+ G -->|No| H[Report unavailable and recover]
+ G -->|Yes| I[Acknowledge and fan out]
+ I --> J{Evicted or reconnecting?}
+ J -->|Yes| K[Restore snapshot and replay]
+ K --> F
+ J -->|No| I
+```
