@@ -16,7 +16,7 @@ flowchart LR
   App --> Q[Queue]
   Q --> App
   Operator[Authorized operator] --> Provisioner[Access-gated preview provisioner]
-  Provisioner --> Executor[Guarded migration executor: activation gated]
+  Operator --> Executor[Guarded migration executor: activation gated]
   Executor --> Preview[(Preview database resources)]
 ```
 
@@ -81,23 +81,23 @@ This is the minimum useful M1 loop specified in [traceability](../TRACEABILITY.m
 sequenceDiagram
   actor Operator
   participant Control as Access-gated provisioner
-  participant Auth as Lease and artifact authorization
+  participant Auth as Trusted automation and authorization
   participant Exec as Migration executor
   participant Resources as Preview resources
   Operator->>Control: Request preview for PR and revision
-  Control->>Auth: Check authority, lease and approved artifact
-  Auth-->>Control: Grant or deny
+  Operator->>Auth: Check authority, lease and approved artifact
+  Auth-->>Operator: Grant or deny
   Control->>Resources: Create candidate from sealed base
   Control->>Resources: Verify private connectivity and receipt
-  Control->>Exec: Authorized migration (activation gated)
+  Auth->>Exec: Authorized migration (activation gated)
   Exec->>Resources: Apply migration to scoped preview
-  Control->>Resources: Cut over only after validation
+  Auth->>Resources: Cut over only after validation
   Operator->>Control: Retire / reconcile expired preview
   Control->>Resources: Remove in dependency order
   Operator->>Resources: Independently read back deletion
 ```
 
-The sequence is a target lifecycle, not evidence that isolated resources exist or that retirement is complete. Exact PR head, artifact, lease, sealed base, new cluster, connectivity receipt and binding IDs precede cutover; retain the last usable candidate on failure. Retirement must independently read back Preview, Flagship, VPC, Hyperdrive, database, bucket, Queue and credentials. Retries, failed migrations and cleanup ownership are gates in [preview plan](../preview-57.md).
+The sequence is a target lifecycle, not evidence that isolated resources exist or that retirement is complete. There is no committed direct provisioner-to-executor invocation; trusted automation supplies authorization and provenance. Exact PR head, artifact, lease, sealed base, new cluster, connectivity receipt and binding IDs precede cutover; retain the last usable candidate on failure. Retirement must independently read back Preview, Flagship, VPC, Hyperdrive, database, bucket, Queue and credentials. Retries, failed migrations and cleanup ownership are gates in [preview plan](../preview-57.md).
 
 ## Fresh-environment bootstrap and open gates
 
