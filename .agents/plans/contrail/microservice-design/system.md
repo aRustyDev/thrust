@@ -16,6 +16,8 @@ flowchart LR
   App --> Q[Queue]
   Q --> App
   Operator[Authorized operator] --> Provisioner[Access-gated preview provisioner]
+  Operator -. proposed authority .-> Controller[Separate privileged preview cluster controller]
+  Controller -. candidate and receipt .-> Preview
   Operator --> Executor[Guarded migration executor: activation gated]
   Executor --> Preview[(Preview database resources)]
 ```
@@ -70,7 +72,8 @@ sequenceDiagram
   Relay->>DB: Read pending outbox
   Relay->>Q: Send event
   Q->>Activity: Deliver, possibly more than once
-  Activity->>DB: Deduplicate and record history
+  Activity->>DB: Check source-order eligibility before visible history
+  Activity->>DB: Deduplicate and record complete history
 ```
 
 This is the minimum useful M1 loop specified in [traceability](../TRACEABILITY.md), with eventual history added as an explicit operational consequence, not a claim that the cited browser journey tests history. Source is [work-item use case](../../../../crates/core/usecases/src/issues.rs) and [outbox ADR](../adrs/data/contracts/0046-event-outbox-contract.md). The sort maximum is read before the transaction: the sequence transaction alone does not prove R-F2 sort-order concurrency. Validate the existing R-F2 workload and controls. Wrong-tenant reads and writes must fail; rollback must leave neither item nor outbox event; replay after lost relay response and duplicate queue delivery must make one logical history entry; consumer recovery must drain or expose dead letters. In native mode a crash after dispatch marking and before consumption can strand activity; the sweeper only recovers unstamped rows. Durable native delivery and repair must be qualified with restart fault injection. A lost browser POST response is a separate command-idempotency question and is not solved by event deduplication. Browser and native evidence must each identify target, revision and suite; #45/46 and #58 cover different interfaces.
@@ -80,20 +83,30 @@ This is the minimum useful M1 loop specified in [traceability](../TRACEABILITY.m
 ```mermaid
 sequenceDiagram
   actor Operator
-  participant Control as Access-gated provisioner
+  participant Control as Access-gated legacy provisioner
   participant Auth as Trusted automation and authorization
+  participant Controller as Separate privileged cluster controller
+  participant Verify as Independent readiness verifier
   participant Exec as Migration executor
   participant Resources as Preview resources
   Operator->>Control: Request preview for PR and revision
   Operator->>Auth: Check authority, lease and approved artifact
   Auth-->>Operator: Grant or deny
-  Control->>Resources: Create candidate from sealed base
-  Control->>Resources: Verify private connectivity and receipt
+  Operator->>Controller: Request isolated candidate from sealed base
+  Controller->>Resources: Create candidate and verify private connectivity
+  Controller-->>Operator: Identity-bound receipt
   Auth->>Exec: Authorized migration (activation gated)
   Exec->>Resources: Apply migration to scoped preview
-  Auth->>Resources: Cut over only after validation
+  Verify->>Resources: Independently check schema and effective bindings
+  Verify-->>Operator: Readiness result
+  Operator->>Auth: Recheck current head and lease
+  alt Fresh head and lease match
+    Auth->>Resources: Controlled first publication
+  else Mismatch or unavailable
+    Auth-->>Operator: Refuse publication and preserve prior Preview
+  end
   Operator->>Control: Retire / reconcile expired preview
-  Control->>Resources: Remove in dependency order
+  Operator->>Controller: Retire isolated resources in dependency order
   Operator->>Resources: Independently read back deletion
 ```
 

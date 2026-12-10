@@ -107,9 +107,12 @@ sequenceDiagram
  R->>Q: Publish event ID
  R->>D: Mark dispatched after send
  Q->>C: Deliver or redeliver
- alt Valid event
-  C->>D: Commit deduplicated projection
+ alt Valid and source-order eligible
+  C->>D: Commit complete deduplicated projection
   C-->>Q: Acknowledge
+ else Valid but source-order gap
+  C->>D: Retry or durably buffer under qualified contract
+  Note over C,D: Recover gaps without starving other keys
  else Poison event
   C->>L: Send dead letter
   L-->>C: Confirm before settlement
@@ -123,14 +126,16 @@ stateDiagram-v2
  Pending --> Sent: publish confirmed
  Sent --> Dispatched: mark committed
  Sent --> Pending: ambiguous send and replay
- Dispatched --> Projected: dedup transaction committed
+ Dispatched --> Gap: source-order not eligible
+ Gap --> Dispatched: missing predecessor recovered
+ Dispatched --> Projected: eligible and complete projection committed
  Dispatched --> DeadLetter: poison handled
  Dispatched --> Purged: creation age exceeds cutoff
  Projected --> Purged: dispatched and creation age exceeds cutoff
  DeadLetter --> Dispatched: authorized replay
 ```
 
-These states describe desired observable recovery, not a single implemented event-state schema. In native mode crash after dispatch marking and before in-process consumption can strand activity; pending-only sweep is insufficient. Retention independently purges rows with a dispatched marker when their creation age exceeds the configured window, even if projection has not completed; it does not purge undispatched rows. Queue ordering is not guaranteed; event deduplication does not solve browser command idempotency.
+These states describe desired observable recovery, not a single implemented event-state schema. In native mode crash after dispatch marking and before in-process consumption can strand activity; pending-only sweep is insufficient. Retention independently purges rows with a dispatched marker when their creation age exceeds the configured window, even if projection has not completed; it does not purge undispatched rows. Queue ordering is not guaranteed. Source-order eligibility and gap handling are target requirements under accepted Q-0070.2; Q-0070.3 leaves the implementation open and a named consumer exception needs owner approval. Event deduplication does not solve browser command idempotency.
 
 ## Public Spaces publication
 
@@ -161,7 +166,8 @@ Publish/unpublish, purge and anonymous denial remain qualification gates; KV can
 sequenceDiagram
  actor T as Trusted operator or automation
  participant P as W-PROV
- participant K as Proposed cluster controller
+ participant K as Separately privileged cluster controller
+ participant V as Independent readiness verifier
  participant M as W-MIG
  participant D as Candidate preview database
  T->>P: X-05 authorized provision request
@@ -172,7 +178,14 @@ sequenceDiagram
  T->>M: X-06 authorized migration request
  M->>D: Apply to bound candidate
  M-->>T: Status and migration outcome
- T->>D: Verify schema and readiness before cutover
+ V->>D: Check schema and effective bindings
+ V-->>T: Independent readiness result
+ T->>T: Recheck current head and lease
+ alt Fresh head and lease match
+  T->>D: Controlled first publication
+ else Mismatch or unavailable
+  T->>T: Refuse publication and preserve prior Preview
+ end
  T->>P: Retire previous preview when safe
  T->>K: Retire candidate resources
  T->>T: Independently read back deletion
@@ -187,7 +200,8 @@ stateDiagram-v2
  Candidate --> Failed: provision or migration failure
  Failed --> Candidate: reconcile safely
  Failed --> Retired: abandon candidate
- Ready --> Active: cutover approved
+ Ready --> Active: independent readiness and fresh head and lease
+ Ready --> Failed: head or lease mismatch
  Active --> Retiring: replacement or expiry
  Retiring --> Retired: deletion independently verified
  Retiring --> Failed: cleanup incomplete
@@ -296,7 +310,10 @@ flowchart TD
  B -->|Yes| E[Consumer receives or redelivers]
  D --> E
  E --> F{Valid event?}
- F -->|Yes| G[Commit dedup projection before ack]
+ F -->|Yes| N{Source-order eligible?}
+ N -->|Yes| G[Commit complete dedup projection before ack]
+ N -->|No| O[Retry or qualified durable buffer and recover gap]
+ O --> P[Continue unrelated keys without starvation]
  F -->|No| H[Send to DLQ before settlement]
  D --> I{Created before retention cutoff?}
  I -->|Yes| J[Purge dispatched row regardless of projection]
@@ -326,7 +343,7 @@ flowchart TD
 flowchart TD
  A[Preview request] --> B{Access and PR identity valid?}
  B -->|No| C[Deny]
- B -->|Yes| D[Provision candidate from sealed base]
+ B -->|Yes| D[Separate privileged controller provisions candidate]
  D --> E{Lease and connectivity receipt valid?}
  E -->|No| F[Keep last usable preview and reconcile]
  E -->|Yes| G{Trusted provenance and current head verified?}
@@ -334,7 +351,9 @@ flowchart TD
  G -->|Yes| H[Trusted caller invokes executor]
  H --> I{Migration and readiness verified?}
  I -->|No| F
- I -->|Yes| J[Cut over]
+ I -->|Yes| L{Independent readiness and fresh head and lease match?}
+ L -->|No| F
+ L -->|Yes| J[Controlled first publication]
  J --> K[Retire old resources and read back deletion]
 ```
 
