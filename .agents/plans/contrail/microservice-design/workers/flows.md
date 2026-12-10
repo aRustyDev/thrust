@@ -65,9 +65,12 @@ sequenceDiagram
  participant A as W-APP
  participant D as Postgres metadata
  participant R as R2
- U->>A: Authorized upload
- A->>D: Check tenant scope and create metadata intent
- A->>R: Upload scoped bytes
+ U->>A: Create asset with session and tenant scope
+ A->>D: Store pending metadata and grant digest
+ A-->>U: One-time expiring upload URL
+ U->>A: Cookie-less PUT with asset and token
+ A->>D: Consume grant before validating bytes
+ A->>R: Store validated bytes
  R-->>A: Result
  A->>D: Finalize metadata after confirmed bytes
  A-->>U: Asset result
@@ -268,11 +271,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
- A[Asset request] --> B{Authorized scope?}
+ A[Create asset request] --> B{Authorized scope?}
  B -->|No| C[Deny]
- B -->|Yes| D[Create metadata intent]
- D --> E{Store bytes succeeds?}
- E -->|No| F[Retry or clean intent]
+ B -->|Yes| D[Create pending metadata and one-time upload grant]
+ D --> N[Cookie-less PUT consumes grant before validation]
+ N --> E{Validate and store bytes succeeds?}
+ E -->|No| F[Issue new grant or clean intent]
  E -->|Yes| G{Finalize metadata succeeds?}
  G -->|No| H[Reconcile orphan bytes]
  G -->|Yes| I[Serve scoped asset]
