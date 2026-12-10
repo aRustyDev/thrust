@@ -11,8 +11,7 @@ Dependencies in the table are **all-of** unless an activation condition explicit
 | Worker | PoC | Prototype | MVP | Production |
 |---|---|---|---|---|
 | W-APP | `APP-P-LOCAL`, `APP-P-M0` | `APP-T-HOST`, `APP-T-PARITY`, `APP-T-RELEASE`, `APP-T-M1` | `APP-EVENTS`, `APP-ASSETS`, `APP-RETENTION`, `APP-M-READY`, `APP-M-SCREENS`, `APP-M-DAILY`, `APP-M-M2`, `APP-M-NATIVE`, `APP-RETENTION-NATIVE` | `APP-R-RESTORE`, `APP-JOBS`, `APP-SPACES`, `APP-R-BREADTH`, `APP-R-M4`, `M3-INVITES`, `M4-AUTH`, `APP-R-M6`, `RET-RELEASE`, `RET-COMPAT` |
-| W-EDGE | `EDGE-P-DIRECT` | `EDGE-T-LEGS` | `APP-RETENTION-NATIVE` | W-APP / MVP | `APP-P-M0`, `APP-RETENTION` | native qualification only; does not block hosted M2 | X-03 X-04 | **Resources:** native timer, disposable DB and retention fixtures. **Acceptance:** Independently qualify scheduled native timer invocation and cleanup throughput using a stated workload and controls, including eligible item and outbox boundaries; record observed time and limitations. This is not a prerequisite of hosted release or `APP-M-M2`. |
-| `EDGE-M-QUALIFY` | `EDGE-R-CUTOVER`, `RET-EDGE` |
+| W-EDGE | `EDGE-P-DIRECT` | `EDGE-T-LEGS` | `EDGE-M-QUALIFY` | `EDGE-R-CUTOVER`, `RET-EDGE` |
 | W-PROV | `PROV-P-SYNTHETIC` | `PROV-T-LEGACY` | `PROV-M-CANDIDATE` | `PROV-R-LIFECYCLE`, `RET-PREVIEW` |
 | W-MIG | `MIG-P-PARSER` | `MIG-T-CLOSED` | `MIG-M-APPLY` | `MIG-R-RECONCILE` |
 | W-COL | `COL-P-DEFER` | `COL-T-PROBE` | `COL-M-COMPAT` | `COL-R-ROOM`, `RET-ROOM` |
