@@ -1,0 +1,104 @@
+# System projection and first usable slice
+
+[Overview](README.md) · [operation ownership](inventory.md)
+
+## Deployment and containment
+
+```mermaid
+flowchart LR
+  Browser[Stock React browser] --> Edge[Edge routing Worker]
+  Edge --> App[Application Worker: auth, API, commands, reads, assets, relay, activity, scheduler]
+  App --> HD[Hyperdrive / private connectivity]
+  HD --> PG[(Postgres: authoritative scoped records and outbox)]
+  App --> R2[(R2 asset bytes)]
+  App --> Q[Queue]
+  Q --> App
+  Operator[Authorized operator] --> Provisioner[Access-gated preview provisioner]
+  Provisioner --> Executor[Guarded migration executor: activation gated]
+  Executor --> Preview[(Preview database resources)]
+```
+
+The diagram shows current code boundaries and configured dependencies, not proof that every deployment enables them. The application, edge, provisioner and executor are distinct Rust Worker crates; relay, activity and maintenance remain embedded roles. The preview isolated cluster/controller/VPC/Hyperdrive design is proposed, distinct from legacy shared schemas. See [#57 plan](../preview-57.md). Production network, database and authorization controls require their own environment evidence.
+
+```mermaid
+flowchart TB
+  subgraph Trust1[Untrusted browser / API client]
+    B[User requests]
+  end
+  subgraph Trust2[Application authorization boundary]
+    A[Identity, session, tenant and project checks]
+    C[Commands and reads]
+    A --> C
+  end
+  subgraph Trust3[Private data boundary]
+    D[(Scoped PostgreSQL records and outbox)]
+    O[(Scoped object bytes)]
+  end
+  B --> A
+  C --> D
+  C --> O
+  subgraph Control[Separate operator control boundary]
+    P[Preview provisioner and migration authorization]
+  end
+  P --> D2[(Isolated preview data, proposed)]
+```
+
+The native projection substitutes the native server and Postgres adapter, local-disk blob storage, outbox-backed queue and in-process scheduler for the Worker, R2 and Queue bindings. It does not inherit Cloudflare Access or edge guarantees; its own ingress and operator authentication must be configured. See [self-hosted ADR](../adrs/infra/0091-self-hosted-twin.md). The public projection, collaboration and external delivery are candidates, not boxes shown as deployed.
+
+## Browser create/list and event replay
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant UI as Stock React
+  participant App as Application and auth
+  participant DB as Scoped Postgres
+  participant Relay as Embedded relay
+  participant Q as Queue
+  participant Activity as Embedded activity consumer
+  User->>UI: Sign up, create workspace and project
+  UI->>App: Create work item with session
+  App->>DB: Check scope and read maximum sort order
+  App->>DB: Transaction: allocate sequence, item, attributes, outbox
+  DB-->>App: Commit
+  App-->>UI: Created item
+  UI->>App: List work items
+  App->>DB: Scoped read
+  DB-->>UI: Committed item
+  Relay->>DB: Read pending outbox
+  Relay->>Q: Send event
+  Q->>Activity: Deliver, possibly more than once
+  Activity->>DB: Deduplicate and record history
+```
+
+This is the minimum useful M1 loop specified in [traceability](../TRACEABILITY.md), with eventual history added as an explicit operational consequence, not a claim that the cited browser journey tests history. Source is [work-item use case](../../../../crates/core/usecases/src/issues.rs) and [outbox ADR](../adrs/data/contracts/0046-event-outbox-contract.md). The sort maximum is read before the transaction: the sequence transaction alone does not prove R-F2 sort-order concurrency. Validate the existing R-F2 workload and controls. Wrong-tenant reads and writes must fail; rollback must leave neither item nor outbox event; replay after lost relay response and duplicate queue delivery must make one logical history entry; consumer recovery must drain or expose dead letters. A lost browser POST response is a separate command-idempotency question and is not solved by event deduplication. Browser and native evidence must each identify target, revision and suite; #45/46 and #58 cover different interfaces.
+
+## Preview lifecycle
+
+```mermaid
+sequenceDiagram
+  actor Operator
+  participant Control as Access-gated provisioner
+  participant Auth as Lease and artifact authorization
+  participant Exec as Migration executor
+  participant Resources as Preview resources
+  Operator->>Control: Request preview for PR and revision
+  Control->>Auth: Check authority, lease and approved artifact
+  Auth-->>Control: Grant or deny
+  Control->>Resources: Reconcile provisioned dependencies
+  Control->>Exec: Authorized migration (activation gated)
+  Exec->>Resources: Apply migration to scoped preview
+  Operator->>Control: Retire / reconcile expired preview
+  Control->>Resources: Remove in dependency order
+  Operator->>Resources: Independently read back deletion
+```
+
+The sequence is a target lifecycle, not evidence that isolated resources exist or that retirement is complete. Leases, artifact identity, stale PR heads, retries, failed migrations and cleanup ownership are gates in [preview plan](../preview-57.md).
+
+## Fresh-environment bootstrap and open gates
+
+Start with native/local Postgres and the stock browser. An operator establishes their identity and isolated state backend, chooses environment and credentials, provisions a disposable database and blob directory, applies migrations, starts the server, then exercises the browser create/list loop and a deep database check. Before work inventory existing resources; during work record created resources and failure checkpoints; after work stop processes, revoke disposable credentials, destroy the test database and files, and independently verify their absence. The actual commands and prerequisites must be qualified from the repository for the selected revision; this is not an executed run.
+
+For Cloudflare, use operator-controlled OpenTofu/Terraform and documented self-service steps where provider coverage exists, then Wrangler to bind and deploy the qualified application. Establish account/tier, zone and operator identity, state backend, narrowly scoped control-plane credentials, secrets and rotation ownership; provision database and private connectivity, Hyperdrive, R2, Queue and Worker bindings in dependency order; migrate, deploy, deep-check the database and run the browser loop. Capture evidence for permissions, account limits and deletion. Roll back the deployment and migrations only using a tested data-safe procedure; retire in reverse dependency order and read back each provider resource, database and credential independently. Local cleanup alone is not proof of provider-side disposal.
+
+[Workers VPC](https://developers.cloudflare.com/workers-vpc/), [private Hyperdrive](https://developers.cloudflare.com/hyperdrive/configuration/connect-to-private-database/), [preview resources](https://developers.cloudflare.com/workers/previews/resources/) and [Queue delivery](https://developers.cloudflare.com/queues/reference/delivery-guarantees/) are starting points for current provider qualification, not a claim of account-specific availability. Gate private connectivity, preview isolation, credential custody and cleanup on documented self-service capability and an operator's reproducible checks. If a guarantee requires private enablement, unavailable quotas or provider-only recovery, narrow the operating envelope or hold that capability; retain the independent native slice. Verify queue duplicate/retry and retention assumptions at the selected tier. TLS evidence in [database ADR](../adrs/infra/0094-postgres-hosting-cnpg-tunnel-vpc.md) is environment-specific and does not prove peer identity for every environment. No support-ticket workflow is part of this design.
