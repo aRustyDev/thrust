@@ -255,3 +255,7 @@ path today" is out of date as of this update. The rest of that note stands.
 ## More Information
 
 Infra repo (read-only references): `modules/kube/cnpg-cluster/` (chart, README, conformance), `products/plane/kube/datastore.tf` and `values/plane-pg.yaml` (the closest worked example), `kube/cloudflared.tf` (an existing connector pattern). Cloudflare: https://developers.cloudflare.com/hyperdrive/configuration/connect-to-private-database-vpc/ · https://developers.cloudflare.com/workers-vpc/configuration/vpc-services/ · https://developers.cloudflare.com/hyperdrive/configuration/connect-to-private-database/ . Related: [[ADR-0040]], [[ADR-0041]], [[ADR-0090]], [[ADR-0091]], [[ADR-0092]], [[ADR-0093]]. Bead `plane-byd.4`.
+
+## Design qualification note — 2026-12-10
+
+The dated disabled-verification evidence, subsequent Origin CA `verify_ca` evidence and 2026-11-09 owner decision for existing internal services remain scoped as recorded above; chain validation does not verify hostname. Q-0094.9 reopening triggers, including real customer data, remain intact. Optional isolated #57 `PREVIEW-TLS` requires separately qualified self-service private-CA `verify_full` for the exact private hostname, with wrong-host and wrong-CA controls; hold activation if unavailable. Infrastructure owner unassigned; see proposed [ADR-0095](0095-isolated-preview-authority.md). This note records an open qualification and does not change this ADR’s approval status.

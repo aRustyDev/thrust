@@ -140,3 +140,7 @@ therefore the P0 audit trail's length as well. No replay API is added (Q-0046.2 
 ## More Information
 
 [[ADR-0004]], [[ADR-0045]], [[ADR-0070]], [[ADR-0073]]. Open-EE: `woven/plan:.claude/plans/plane-fork/features/f0-event-backbone.md`, `research/integrations-workflow.md`. Plane: `apps/api/plane/bgtasks/{webhook_task,issue_activities_task}.py`, `db/models/webhook.py`.
+
+## Design qualification note — 2026-12-10
+
+Atomic sequence/item/attributes/outbox intent is distinct from publish, dispatch mark, projection and acknowledgement. A duplicate activity must still complete missing history. Native loss after dispatch marking may strand activity; the undispatched-only sweeper cannot recover it. Q-0070.3 and Q-0091.2 remain open; qualify `APP-EVENTS` and `APP-M-NATIVE` before durability or ordering claims. See [data flows](../../../microservice-design/data-flows.md). This note records an open qualification and does not change this ADR’s approval status.

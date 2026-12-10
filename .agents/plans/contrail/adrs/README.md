@@ -42,7 +42,7 @@ pending — linked to its `Q-<adr#>` row in `../QUESTIONS.md`. New ADRs take the
 | 0053 | auth | [SCIM provisioning](auth/0053-scim-provisioning.md) | accepted | |
 | 0060 | collab | [Yjs collab provider port](collab/0060-yjs-collab-provider-port.md) | accepted | |
 | 0061 | collab | [Collab persistence and versioning](collab/0061-collab-persistence-and-versioning.md) | proposed | Q-0061 |
-| 0070 | jobs | [Queue port](jobs/0070-queue-port.md) | accepted | |
+| 0070 | jobs | [Queue port](jobs/0070-queue-port.md) | accepted | Q-0070.3 |
 | 0071 | jobs | [Workflow port](jobs/0071-workflow-port.md), superseded in part (round 29) | accepted | |
 | 0072 | jobs | [Cron port](jobs/0072-cron-port.md) | accepted | |
 | 0073 | jobs | [Notifications, email, webhooks pipeline](jobs/0073-notifications-email-webhooks-pipeline.md) | accepted | |
@@ -53,10 +53,11 @@ pending — linked to its `Q-<adr#>` row in `../QUESTIONS.md`. New ADRs take the
 | 0084 | integrations | [AI port](integrations/0084-ai-port.md) | accepted | |
 | 0085 | integrations | [GitHub, Slack, Beads, importers](integrations/0085-integrations-github-slack-beads-importers.md) | accepted | |
 | 0090 | infra | [Cloudflare topology](infra/0090-cloudflare-topology.md) | accepted | |
-| 0091 | infra | [Self-hosted twin](infra/0091-self-hosted-twin.md) | accepted | |
+| 0091 | infra | [Self-hosted twin](infra/0091-self-hosted-twin.md) | accepted | Q-0091.2 |
 | 0092 | infra | [Secrets and environments](infra/0092-secrets-and-environments.md) | accepted | |
-| 0093 | infra | [IaC tooling](infra/0093-iac-tooling.md) | accepted | |
+| 0093 | infra | [IaC tooling](infra/0093-iac-tooling.md) | accepted | Q-0093.3 |
 | 0094 | infra | [Postgres hosting: CNPG in woven-o11y via Tunnel and Workers VPC](infra/0094-postgres-hosting-cnpg-tunnel-vpc.md) | accepted | |
+| 0095 | infra | [Isolated Preview authority and activation](infra/0095-isolated-preview-authority.md) | proposed | Q-0095 |
 | 0100 | ci | [Build matrix per adapter set](ci/0100-build-matrix-per-adapter-set.md) | accepted | |
 | 0101 | ci | [CI supply chain](ci/0101-ci-supply-chain.md) | accepted | |
 | 0102 | ci | [One workflow per concern, called by a thin `ci`, each judged by a `verdict` job](ci/0102-one-workflow-per-concern-and-the-verdict-job.md) | accepted | |

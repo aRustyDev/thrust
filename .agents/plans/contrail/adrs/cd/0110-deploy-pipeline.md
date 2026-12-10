@@ -241,3 +241,7 @@ on staging.
 ## More Information
 
 CF docs: gradual deployments, version affinity/overrides, rollbacks, DO migrations. Related: [[ADR-0090]], [[ADR-0093]], [[ADR-0100]], [[ADR-0101]], [[ADR-0130]].
+
+## Design qualification note — 2026-12-10
+
+Retain the later expand migration, 100% deploy and live smoke/rollback decision, protected first/DO changes, and N/N−1 assets and expand-compatible schema. Same-commit rollback needs an actual deployment ID; destructive production contract migrations wait for older shared targets to retire. `APP-T-RELEASE` and `RET-RELEASE` need scoped receipts; release owner unassigned. This note records an open qualification and does not change this ADR’s approval status.

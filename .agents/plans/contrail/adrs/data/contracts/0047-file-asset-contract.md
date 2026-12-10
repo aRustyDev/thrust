@@ -99,3 +99,7 @@ Not built yet: the `BlobStore` trait in the code has `put`, `get`, `delete` and 
 ## More Information
 
 [[ADR-0002]], [[ADR-0051]], [[ADR-0080]], [[ADR-0081]]. Plane: `db/models/asset.py` (`FileAsset`), `bgtasks/file_asset_task.py`, `app/views/asset/`, `api/views/asset.py`.
+
+## Design qualification note — 2026-12-10
+
+`APP-ASSETS` must qualify the current single-use upload grant: the cookie-less token is consumed before validation or object storage, so failure needs a fresh grant. Postgres owns scoped metadata and R2 bytes; finalize/orphan repair and restoration remain gates. Uploaded link-public ProjectCover is distinct from Spaces publication. See [data classification](../../../microservice-design/data-flows.md); asset owner unassigned. This note records an open qualification and does not change this ADR’s approval status.

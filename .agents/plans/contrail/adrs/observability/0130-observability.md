@@ -95,3 +95,7 @@ Spike 0004: client service-token headers (`CF-Access-Client-Id`, `CF-Access-Clie
 ## More Information
 
 CF docs: Workers observability (logs, traces, OTLP export, Logpush, metrics). Related: [[ADR-0002]], [[ADR-0070]], [[ADR-0110]], [[ADR-0121]].
+
+## Design qualification note — 2026-12-10
+
+Raw DLQ bodies may hold untrusted sensitive payloads; credentials, document updates, Preview artifacts, traces, backups and external copies require separate classification, least-privilege access, redaction, retention, residency and disposal evidence. Existing defaults do not establish actual deployed policy. `APP-R-RESTORE` reconciles revokes, deletes and unpublishes before exposure; RPO/RTO require measured drill. See [data flows](../../microservice-design/data-flows.md); operations owner unassigned. This note records an open qualification and does not change this ADR’s approval status.

@@ -158,3 +158,7 @@ The test that holds it, `permanent_consumer_error_is_dead_lettered_without_retry
 * Plane: `apps/api/plane/celery.py`, `plane/bgtasks/*`; compose service `plane-mq` (rabbitmq 3.13.6).
 * CF: Queues pull consumers <https://developers.cloudflare.com/queues/configuration/pull-consumers/>; wrangler config (queue consumer settings).
 * Related: [[ADR-0002]], [[ADR-0046]], [[ADR-0071]], [[ADR-0073]], [[ADR-0121]].
+
+## Design qualification note — 2026-12-10
+
+Q-0070.2 remains answered: per-work-item ordering is required. Neither an ordering hint, unordered Queue delivery nor native task-per-message spawning demonstrates it. Open Q-0070.3 compares transaction-assigned per-entity sequence with gap/late handling and a serialized design that establishes source order; serialization of already reordered arrivals alone is insufficient. Relaxation for named commutative consumers requires owner approval. `APP-EVENTS` needs reversed mutations, independent keys/tenants, duplicates, partial history, lost acknowledgements, restart, gaps, poison, retention and starvation controls; projection owner unassigned. This note records an open qualification and does not change this ADR’s approval status.

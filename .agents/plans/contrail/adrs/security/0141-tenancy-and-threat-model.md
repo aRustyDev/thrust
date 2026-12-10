@@ -107,3 +107,7 @@ query that shows progress and the caveats). Everything else in the baseline stan
 ## More Information
 
 `apps/api` URL security tests; Open-EE `rbac`, `rebac-fine-grained`, `audit-logging`, `guests` specs on `woven/plan`. Related: [[ADR-0003]], [[ADR-0033]], [[ADR-0041]], [[ADR-0050]], [[ADR-0051]], [[ADR-0140]].
+
+## Design qualification note — 2026-12-10
+
+Status remains proposed; existing dated partial owner direction is unchanged. Raw DLQ content, credentials, document updates, Preview artifacts, logs, backups and external copies need environment-specific handling and restoration/deletion evidence; no existing logging default proves retention or residency. See [permissions](../../microservice-design/permissions.md), [data flows](../../microservice-design/data-flows.md) and Q-0095. Security owner unassigned. This note records an open qualification and does not change this ADR’s approval status.

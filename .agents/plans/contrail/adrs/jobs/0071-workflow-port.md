@@ -138,3 +138,7 @@ This supersedes the Decision Outcome (the port, its Rust sketch and the Cloudfla
 * Plane: `bgtasks/export_task.py`, `analytic_plot_export.py`, `workspace_seed_task.py`, `issue_version_sync.py`.
 * CF: Workflows limits <https://developers.cloudflare.com/workflows/reference/limits/>.
 * Related: [[ADR-0002]], [[ADR-0070]], [[ADR-0072]], [[ADR-0073]], [[ADR-0081]].
+
+## Design qualification note — 2026-12-10
+
+The round-29 withdrawal of Workflow port, shim, Cloudflare adapter, native engine and two-engine confirmation remains in force. #56 jobs-table, queue messages and idempotent steps remain direction, not proof of implementation; `APP-JOBS` must qualify claim/lease/reclaim, checkpoint, retry/cancel, result authorization and disposal. Job owner unassigned. This note records an open qualification and does not change this ADR’s approval status.

@@ -132,3 +132,7 @@ schedules there are today: `outbox-sweep` (`* * * * *`) and `hard-delete` (`0 0 
 * Plane: `apps/api/plane/celery.py`.
 * CF: Cron Triggers <https://developers.cloudflare.com/workers/configuration/cron-triggers/>; limits <https://developers.cloudflare.com/workers/platform/limits/>.
 * Related: [[ADR-0002]], [[ADR-0070]], [[ADR-0071]], [[ADR-0073]].
+
+## Design qualification note — 2026-12-10
+
+#59 retains distinct hosted scheduled invocation (`APP-RETENTION`) and native timer/throughput (`APP-RETENTION-NATIVE`) qualifications. Deleted-item and dispatched-outbox windows, non-dispatched intent, other soft-deleted entities and raw DLQ retention have separately scoped evidence; native qualification does not block hosted M2. Operations owner unassigned. This note records an open qualification and does not change this ADR’s approval status.

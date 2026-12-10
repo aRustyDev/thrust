@@ -281,3 +281,7 @@ thrust, in `infra/edge`, applied by `edge-infrastructure.yml`. Until now the pla
 - **The two service tokens** are made by `infra/edge/service-token.py`, not by OpenTofu: the provider keeps a token's secret in
   state, and this state is unencrypted.
 - **The Custom Domain move** at the cut-over stays in the infrastructure repository, which owns that domain.
+
+## Design qualification note — 2026-12-10
+
+Production `THRUST` and validated Preview HTTPS/Access are separate legs; W-APP still authenticates and scopes independently. A selected upstream error propagates rather than automatic failover. Approved direct app ingress may serve M1 production hostname while Edge activation remains gated. Shared release targets can use production data and room code; isolated Previews require no cron/Queue consumers, effective binding-ID readback and independent readiness before publication. `EDGE-T-LEGS`, `EDGE-M-QUALIFY`, `EDGE-R-CUTOVER`, `RET-EDGE`; route owner unassigned. This note records an open qualification and does not change this ADR’s approval status.
