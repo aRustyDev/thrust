@@ -257,10 +257,11 @@ flowchart TD
  B -->|Yes| D[Read max sort order]
  D --> E[Transaction: sequence, item, attributes, outbox]
  E --> F{Commit succeeds?}
- F -->|No| G[Rollback and report error]
- F -->|Yes| H[Return committed result]
- H --> I[Scoped list sees committed item]
- G --> J[Ambiguous client retry needs command idempotency decision]
+ F -->|Confirmed rollback| G[Report error]
+ F -->|Committed| H{Response reaches browser?}
+ F -->|Unknown outcome| J[Reconcile before retry and resolve idempotency]
+ H -->|Yes| I[Scoped list sees committed item]
+ H -->|Lost| J
 ```
 
 ### Asset lifecycle
@@ -350,6 +351,7 @@ flowchart TD
  F -->|Permanent failure| K[Record error]
  D --> L[Reclaim expired lease and resume checkpoint]
  J --> L
+ L --> E
  I --> M[Expire and verify result cleanup]
 ```
 
@@ -363,11 +365,12 @@ flowchart TD
  D --> E{Upgrade scope and ticket valid?}
  E -->|No| C
  E -->|Yes| F[Sync Yrs room]
- F --> G{Persist update succeeds?}
+ F --> N[Wait for next update]
+ N --> G{Persist update succeeds?}
  G -->|No| H[Report unavailable and recover]
  G -->|Yes| I[Acknowledge and fan out]
  I --> J{Evicted or reconnecting?}
  J -->|Yes| K[Restore snapshot and replay]
  K --> F
- J -->|No| I
+ J -->|No| N
 ```
