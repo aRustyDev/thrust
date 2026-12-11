@@ -26,7 +26,7 @@ inputs:
     required: false
     default: "0.9.140"
   worker-tools:
-    description: "'true' to install worker-build and wrangler at the pinned versions"
+    description: "'true' to install worker-build, Binaryen, and wrangler at the pinned versions"
     required: false
     default: "false"
   worker-build-version:
@@ -66,6 +66,7 @@ runs:
       with:
         shared-key: ${{ inputs.cache-key }}
         save-if: ${{ inputs.save-cache == 'true' }}
+        cache-directories: ${{ inputs.worker-tools == 'true' && runner.os == 'Linux' && runner.arch == 'X64' && '~/.cache/worker-build/wasm-opt-x86_64-linux-133' || '' }}
 
     # A prebuilt binary, checked by the action against its release's checksum; after the cache step, so it is not cached twice.
     - uses: taiki-e/install-action@8cca0918f8471c33515202b73f56ab27f2bed283 # v2.87.29
@@ -79,6 +80,43 @@ runs:
       env:
         WORKER_BUILD_VERSION: ${{ inputs.worker-build-version }}
       run: cargo install worker-build --locked --version "=${WORKER_BUILD_VERSION}"
+
+    # worker-build 0.9.0 looks here on Linux x64 before downloading Binaryen 133.
+    # Wrangler contract tests can use the same binary even after clearing their environment.
+    - name: Install Binaryen 133 (verified Linux x64 release)
+      if: inputs.worker-tools == 'true' && runner.os == 'Linux' && runner.arch == 'X64'
+      shell: bash
+      run: |
+        wasm_opt="$HOME/.cache/worker-build/wasm-opt-x86_64-linux-133/bin/wasm-opt"
+        binary_sha256=8f25e9fd5db0fc5f210003aaa432922feb2e52d309e430def2f929e34da9466b
+        if [[ -x "$wasm_opt" ]] && printf '%s  %s\n' "$binary_sha256" "$wasm_opt" | sha256sum -c - >/dev/null 2>&1; then
+          "$wasm_opt" --version
+          exit 0
+        fi
+
+        tmp="$(mktemp -d)"
+        trap 'rm -rf -- "$tmp"' EXIT
+        archive="$tmp/binaryen.tar.gz"
+        archive_sha256=2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489
+        download() {
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --retry 2 --retry-max-time 180 --connect-timeout 10 --max-time 120 --output "$archive" "$@"
+        }
+        check_archive() {
+          printf '%s  %s\n' "$archive_sha256" "$archive" | sha256sum -c -
+        }
+
+        if ! download --header 'Accept: application/octet-stream' \
+            https://api.github.com/repos/WebAssembly/binaryen/releases/assets/580050094 || ! check_archive; then
+          echo "Binaryen release API download failed verification. Trying the public release URL."
+          download https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz
+          check_archive
+        fi
+        tar -xOzf "$archive" binaryen-version_133/bin/wasm-opt > "$tmp/wasm-opt"
+        printf '%s  %s\n' "$binary_sha256" "$tmp/wasm-opt" | sha256sum -c -
+        mkdir -p "$(dirname "$wasm_opt")"
+        install -m 0755 "$tmp/wasm-opt" "$wasm_opt"
+        "$wasm_opt" --version
 
     - name: Install wrangler (exact version)
       if: inputs.worker-tools == 'true'
