@@ -93,3 +93,8 @@ Each row names an actual task with both producer and consumer evidence; a contra
 ## Retirement and review
 
 `RET-LOCAL`, `RET-EDGE`, `RET-PREVIEW`, `RET-RELEASE`, `RET-COMPAT` and `RET-ROOM` assign distinct accountable roles to be named and measurable replacement conditions, deletion/readback and residual tracking. Temporary fixtures and credentials for every other task follow the task-specific lifecycle above; preserve shared snapshots while referenced and track logs, backups, recipient and client copies separately. Independently review the immutable resulting candidate before roadmap conversion: verify all 20 cells, unique IDs, acyclic dependencies, any-of semantics, source milestones, crossing pairs, scoped evidence and retirement receipts. A distinct accepted whole-set verdict is required.
+
+<!-- OBS-v1 -->
+## Worker observability acceptance
+
+For each applicable task, add the matching role check after working behavior and before refinement. Include independent evidence of success, fault, recovery, signal safety and cleanup. A failed observation holds the affected path. See [Thrust OBS-v1](../observability.md#task-observe).

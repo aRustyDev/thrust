@@ -38,3 +38,8 @@ This proposed roadmap does not claim deployment, task completion or operational 
 ## Retirement ownership
 
 The [task graph retirement records](tasks/graph.md#retirement-and-review) bind `RET-LOCAL` to the local operator, `RET-EDGE` to the route owner, `RET-PREVIEW` to the preview owner, `RET-RELEASE` to release and database owners, `RET-COMPAT` to the UI/API owner, and `RET-ROOM` to the collaboration owner. Those roles require named assignees. Each task specifies replacement conditions, scoped resources and independent readback; record residual logs, backups and recipient copies separately.
+
+<!-- OBS-v1 -->
+## Worker observability acceptance
+
+Require the Observed checkpoint for each working slice before refinement and at each stage exit. Schedule isolated hosted observation at first deployment and by Prototype exit for serving Workers. Keep pilot and release gates separate. See [Thrust OBS-v1](observability.md#task-observe).

@@ -25,3 +25,8 @@ Every flow below must test A/B tenants, unauthorized and revoked principals. Sou
 DB, Workers, Queue, R2, logs, backups, CI and recipient systems need separately recorded location and retention. A Queue jurisdiction or R2 location hint does not prove end-to-end residency or processing jurisdiction; [R2 location guidance](https://developers.cloudflare.com/r2/reference/data-location/) is a starting point, not a guarantee for this system. Backup restore can reintroduce revoked sessions, deleted records, dispatched events, stale previews or unpublished content: test restore isolation, replay dedup, revocation and re-deletion before returning traffic. Physical provider-media disposal and third-party copy deletion are unknown unless independently evidenced.
 
 TLS history is scoped: earlier services used disabled certificate verification; [ADR-0094](../adrs/infra/0094-postgres-hosting-cnpg-tunnel-vpc.md) records dev `verify_ca` on 2026-11-06, production on 2026-11-07 and end-to-end TLS smoke on 2026-11-08. `verify_ca` validates a shared CA chain but does not establish the database hostname or peer identity; the later owner decision to defer `verify_full` does not prove it. Verify trust and threat assumptions for each environment.
+
+<!-- OBS-v1 -->
+## Worker observability acceptance
+
+Carry opaque correlation across the listed boundaries. Inspect automatic capture, exports and retry links with synthetic markers. Treat diagnostic copies as restricted, with sampled records separate from durable audit. See [Thrust OBS-v1](observability.md#task-observe).
