@@ -23,3 +23,8 @@
 | Cleanup verifier | Read-only resource, role, credential and state inventory after teardown; report remaining resources independently of operator. | Readback does not prove physical provider disposal or deletion from backups/client copies. Verify no rights to create or mutate. Escalate unresolved retention to named owner, not a provider-intervention workflow. |
 
 Account-wide permissions, exact issue scope, expiration, token rotation, secret custody, quotas, region and recovery are qualification gates rather than assumptions. Historical role/scope evidence in [ADR-0094](../adrs/infra/0094-postgres-hosting-cnpg-tunnel-vpc.md) is not proof for a new environment.
+
+<!-- OBS-v1 -->
+## Worker observability acceptance
+
+Inventory the deployer, scoped observer, independent reviewer and sink custodian. Test intended query access and foreign denial, record sampling and retention, then restore grants and verify disposal. See [Thrust OBS-v1](observability.md#task-observe).

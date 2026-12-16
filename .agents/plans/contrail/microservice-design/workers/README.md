@@ -30,3 +30,8 @@ Version names marked **open** require agreement and are not implemented schema c
 ## Common operator lifecycle
 
 Before a stage, operator inventories account/tier, environment, credentials, existing resource identifiers, state backend and data ownership; selects disposable names and records rollback and deletion plans. Provision with operator-controlled OpenTofu/Terraform where supported and self-service Wrangler steps otherwise; supply scoped secrets out of band. During deployment record IDs, binding versions and checkpoints; perform both allowed and denied smoke tests plus deep dependency checks. After tests or retirement, roll back only with a tested data-safe procedure, stop traffic, revoke temporary credentials, remove resources in dependency order and independently read back their absence. Inventory retained logs, backups and shared resources separately; a local deletion is not provider-side proof. If capability, quota, ownership or self-service recovery cannot be qualified, hold the affected feature and keep the native/basic path usable. These are plans, not executed bootstraps; no Support dependency.
+
+<!-- OBS-v1 -->
+## Worker observability acceptance
+
+Each active role inherits the stage-specific signal contract and operation proof. Embedded work uses the serving host. Preserve explicitly disabled roles and document their activation gate. See [Thrust OBS-v1](../observability.md#task-observe).

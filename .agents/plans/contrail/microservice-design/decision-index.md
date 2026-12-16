@@ -17,3 +17,8 @@ Input `2d2216fb1ba9188581211e6155bd49a082427790`. [Canonical ADR registry](../ad
 | [0013](../adrs/ui/0013-rust-frontend-dioxus-multitarget.md), [0031](../adrs/api/0031-public-v1-compatibility.md), [0034](../adrs/api/0034-internal-api-compat-layer-and-core-openapi.md), [0122](../adrs/test/patterns/0122-v1-oracle-and-parity-tests.md), [0110](../adrs/cd/0110-deploy-pipeline.md), [0101](../adrs/ci/0101-ci-supply-chain.md): accepted | Distinct M1 owner production-host journey, 48 routes, 61 UI rows, 32 scoped v1 operations, M2 six screens/four-week exit and separate 30-day signal; M3 full oracle/nightly and M4 per-screen retirement. Keep actual deployment-ID rollback and N/N−1 compatibility. Release/UI owners unassigned. | Prototype through Production; `APP-T-PARITY`, `APP-T-RELEASE`, `APP-T-M1`, `APP-M-M2`, `APP-R-BREADTH`, `APP-R-M4`, `RET-RELEASE`, `RET-COMPAT`. |
 
 Every stage and Worker is mapped by the [54-task index](tasks/graph.md#worker-stage-index); the [crossing table](tasks/graph.md#crossing-integration-trace) covers X-01–X-08. Retirements `RET-LOCAL`, `RET-EDGE`, `RET-PREVIEW`, `RET-RELEASE`, `RET-COMPAT` and `RET-ROOM` require assigned owners, replacement conditions and independent readbacks. Hold unavailable account access, quota, exact TLS, restore or disposal as explicit gates without Support; preserve existing evidence and do not invent cross-project contracts.
+
+<!-- OBS-v1 -->
+## Worker observability acceptance
+
+OBS-v1 is the portfolio development requirement. Retain stronger service-specific restrictions. Any prohibited signal needs a reviewed alternative with an owner, test receipt and review trigger. Existing proposed sink and release decisions keep their status. See [Thrust OBS-v1](observability.md#dec-obs-v1).
